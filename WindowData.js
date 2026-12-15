@@ -1,0 +1,72 @@
+/**
+ * Normalizes Hyprland and Wayland data for the taskbar.
+ * @module WindowData
+ */
+.pragma library
+
+/** Limit the work done by Qt's text layout on client-supplied titles. */
+const maxTitleLength = 512
+/** Bound a desktop entry name before attempting an icon lookup. */
+const maxAppIdLength = 255
+
+/**
+ * Selects windows from the active workspace, including floating and fullscreen
+ * clients. A window can move before the old workspace's list is updated.
+ * @param {?Object} workspace - Workspace shown on this monitor.
+ * @returns {Object[]} Windows still belonging to that regular workspace.
+ */
+function windowsFor(workspace) {
+  if (!(workspace?.id > 0)) return []
+  return (workspace.toplevels?.values ?? []).filter(client => client?.workspace?.id === workspace.id)
+}
+
+/**
+ * Resolves the icon identifier without treating a client ID as a path or URL.
+ * @param {?Object} client - Hyprland toplevel, possibly missing its Wayland handle.
+ * @returns {string} Desktop ID or an empty string for the generic icon.
+ */
+function applicationId(client) {
+  const appId = String(client?.wayland?.appId || "").trim() || String(client?.lastIpcObject?.class || "").trim()
+  return appId.length > maxAppIdLength || /[\\/:\x00-\x1f]/.test(appId) ? "" : appId
+}
+
+/**
+ * Distinguishes missing icons using the app name in a reverse DNS identifier.
+ * @param {string} appId - Desktop ID or class supplied by applicationId.
+ * @returns {string} Up to two characters, or a neutral window glyph.
+ */
+function initials(appId) {
+  const name = appId.split(".").pop().replace(/^[\s_-]+/, "")
+  const characters = Array.from(name)
+  return characters.length ? characters[0].toUpperCase() + (characters[1] || "") : "▣"
+}
+
+/**
+ * Builds a single line safe to pass to a shared tooltip across shell versions.
+ * @param {?Object} client - Toplevel providing a live title or application ID.
+ * @param {string} fallback - Localized label for an untitled window.
+ * @returns {string} Bounded plain text, with markup delimiters neutralized.
+ */
+function titleFor(client, fallback) {
+  const title = String(client?.title || "").trim() || applicationId(client) || fallback
+  let bounded = title
+  if (title.length > maxTitleLength) {
+    // Keep both the document and the application name. Avoid splitting UTF-16
+    // pairs at either boundary before Qt elides the middle to the screen width.
+    const head = Math.floor((maxTitleLength - 1) / 2)
+    const tail = maxTitleLength - head - 1
+    bounded = title.slice(0, head).replace(/[\uD800-\uDBFF]$/, "") + "…"
+      + title.slice(-tail).replace(/^[\uDC00-\uDFFF]/, "")
+  }
+  return bounded.replace(/[\x00-\x1f\x7f\u2028\u2029]+/g, " ").replace(/</g, "‹").replace(/>/g, "›")
+}
+
+/**
+ * Accepts only hexadecimal addresses before building a Hyprland Lua dispatcher.
+ * @param {string} address - Raw client address with or without a hexadecimal prefix.
+ * @returns {string} Normalized address or an empty string for Wayland activation.
+ */
+function focusAddress(address) {
+  const value = String(address || "").trim().replace(/^0x/i, "")
+  return /^[a-f\d]+$/i.test(value) && !/^0+$/.test(value) ? "0x" + value : ""
+}

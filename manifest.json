@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "gmodarelli.taskbar",
+  "name": "Ventanas del escritorio",
+  "version": "1.2.0",
+  "author": "gmodarelli",
+  "description": "Muestra y enfoca las ventanas del escritorio activo de cada monitor.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Ventanas del escritorio",
+    "description": "Muestra y enfoca las ventanas del escritorio activo de cada monitor.",
+    "category": "Compositor",
+    "allowMultiple": false,
+    "defaultSection": "left"
+  }
+}
