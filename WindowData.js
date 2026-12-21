@@ -9,15 +9,66 @@ const maxTitleLength = 512
 /** Bound a desktop entry name before attempting an icon lookup. */
 const maxAppIdLength = 255
 
+/** Espacio especial y etiqueta que usa omarchy-hyprland-window-minimize. */
+const minimizedWorkspace = "special:minimized"
+const originTag = "omarchy-minimized-from-"
+
 /**
- * Selects windows from the active workspace, including floating and fullscreen
- * clients. A window can move before the old workspace's list is updated.
- * @param {?Object} workspace - Workspace shown on this monitor.
- * @returns {Object[]} Windows still belonging to that regular workspace.
+ * Omarchy conserva la etiqueta después de restaurar. El escritorio actual
+ * determina si sigue minimizada.
+ * @param {?Object} client - Ventana de Hyprland.
+ * @returns {boolean} Si la ventana espera en el escritorio de minimizadas.
  */
-function windowsFor(workspace) {
+function isMinimized(client) {
+  return client?.workspace?.name === minimizedWorkspace
+}
+
+/**
+ * Conserva el orden global de las ventanas al minimizar o restaurar. Durante el
+ * traslado, Quickshell actualiza el escritorio antes que las etiquetas de IPC.
+ * @param {?Object} workspace - Escritorio activo en el monitor de esta barra.
+ * @param {Object[]} clients - Ventanas de todos los escritorios.
+ * @returns {Object[]} Ventanas normales y minimizadas de este escritorio.
+ */
+function windowsFor(workspace, clients = workspace?.toplevels?.values ?? []) {
   if (!(workspace?.id > 0)) return []
-  return (workspace.toplevels?.values ?? []).filter(client => client?.workspace?.id === workspace.id)
+  const origin = originTag + workspace.id
+  return clients.filter(client => {
+    if (!isMinimized(client)) return client?.workspace?.id === workspace.id
+    const details = client.lastIpcObject
+    if (details?.workspace?.id > 0) return details.workspace.id === workspace.id
+    return details?.tags?.includes(origin) ?? false
+  })
+}
+
+/**
+ * Restaura una sola ventana. El compositor vuelve a comprobar el origen y el
+ * escritorio visible por si cambiaron entre el clic y el despacho.
+ * @param {string} address - Dirección de la ventana pulsada.
+ * @param {number} workspaceId - Escritorio de la barra donde se hizo clic.
+ * @returns {string} Operación de Hyprland o cadena vacía si faltan datos válidos.
+ */
+function restoreCommand(address, workspaceId) {
+  const target = focusAddress(address)
+  if (!target || !Number.isSafeInteger(workspaceId) || workspaceId < 1) return ""
+  return `function()
+    local window = hl.get_window("address:${target}")
+    local workspace = hl.get_workspace(${workspaceId})
+    if not window or not window.mapped or window.hidden or not window.workspace
+        or window.workspace.name ~= "${minimizedWorkspace}" then return end
+    if not workspace or not workspace.monitor or not workspace.monitor.active_workspace
+        or workspace.monitor.active_workspace.id ~= ${workspaceId} then return end
+    for _, tag in ipairs(window.tags or {}) do
+      if tag == "${originTag}${workspaceId}" then
+        hl.dispatch(hl.dsp.window.move({ window = window, workspace = "${workspaceId}", follow = false }))
+        if window.workspace and window.workspace.id == ${workspaceId} then
+          hl.dispatch(hl.dsp.focus({ window = window }))
+          hl.dispatch(hl.dsp.window.alter_zorder({ window = window, mode = "top" }))
+        end
+        return
+      end
+    end
+  end`
 }
 
 /**

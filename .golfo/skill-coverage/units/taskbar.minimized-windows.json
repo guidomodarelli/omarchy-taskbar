@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "taskbar.minimized-windows",
+  "kind": "ui-flow",
+  "hierarchy": {
+    "module": "Barra de ventanas",
+    "page": null,
+    "section": null,
+    "subflow": "Identificar y restaurar ventanas minimizadas"
+  },
+  "entries": [
+    {
+      "path": "BarWidget.qml",
+      "symbol": "*"
+    },
+    {
+      "path": "WindowData.js",
+      "symbol": "*"
+    },
+    {
+      "path": "WindowButton.qml",
+      "symbol": "*"
+    },
+    {
+      "path": "WindowTransition.qml",
+      "symbol": "*"
+    },
+    {
+      "path": "WindowPages.qml",
+      "symbol": "*"
+    },
+    {
+      "path": "WindowHighlight.qml",
+      "symbol": "*"
+    },
+    {
+      "path": "i18n/es.json",
+      "symbol": "*"
+    },
+    {
+      "path": "i18n/en.json",
+      "symbol": "*"
+    }
+  ],
+  "origin": "manual"
+}

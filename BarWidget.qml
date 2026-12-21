@@ -23,13 +23,24 @@ BarWidget {
   readonly property var monitor: surface?.screen ? Hyprland.monitorFor(surface.screen) : Hyprland.focusedMonitor
   readonly property var workspace: monitor?.activeWorkspace
   readonly property int workspaceId: workspace?.id ?? -1
-  readonly property var windows: WindowData.windowsFor(workspace)
+  readonly property var windows: WindowData.windowsFor(workspace, Hyprland.toplevels.values)
   readonly property var host: root.bar
   readonly property bool previewsEnabled: String(setting("previews", true)) === "true"
   // Al iniciar el shell, Wayland puede conocer el foco antes del primer evento
   // de Hyprland. La página y el resaltado deben elegir la misma ventana.
   readonly property var focusedWindow: Hyprland.activeToplevel
     ?? windows.find(client => client.wayland?.activated) ?? null
+
+  // Al abrir una ventana, Quickshell puede omitir lastIpcObject. Leer el
+  // origen ahora evita perder el botón al minimizar mientras llegan los tags.
+  // Todas las barras del mismo ciclo comparten la consulta a Hyprland.
+  Connections {
+    target: Hyprland
+    function onRawEvent(event) {
+      if (event.name === "openwindow" || event.name === "movewindowv2")
+        Qt.callLater(Hyprland.refreshToplevels)
+    }
+  }
 
   WindowPages {
     id: pages
@@ -47,7 +58,13 @@ BarWidget {
   // Como el dock de Omarchy, además de enfocar hay que subir las flotantes.
   // Una ventana que se movió o cerró entre la pulsación y el clic ya no vale.
   function bringForward(client) {
-    if (!client || !windows.includes(client) || client.workspace?.id !== workspaceId) return
+    if (!client || !windows.includes(client) || workspaceId <= 0) return
+    if (WindowData.isMinimized(client)) {
+      const restore = WindowData.restoreCommand(client.address, workspaceId)
+      if (restore) Hyprland.dispatch(restore)
+      return
+    }
+    if (client.workspace?.id !== workspaceId) return
     const address = WindowData.focusAddress(client.address)
     if (!address) {
       if (client.wayland) client.wayland.activate()
@@ -102,7 +119,8 @@ BarWidget {
       id: strip
       workspaceId: root.workspaceId
       entries: pages.visibleWindows.map((client, index) => ({
-        key: String(client.address || index), window: client, icon: WindowData.applicationId(client)
+        key: String(client.address || index), window: client, icon: WindowData.applicationId(client),
+        minimized: WindowData.isMinimized(client)
       }))
       vertical: root.vertical
       barSize: root.barSize
@@ -118,7 +136,9 @@ BarWidget {
         previewsEnabled: root.previewsEnabled && !root.underFullscreen
           && root.workspaceId === strip.displayedWorkspace && toplevel?.workspace?.id === root.workspaceId
         untitled: strings.t("window.untitled")
-        highlighted: !!toplevel && toplevel === root.focusedWindow
+        minimized: holder?.entry?.minimized ?? false
+        restoreLabel: strings.t("window.restore")
+        highlighted: !minimized && !!toplevel && toplevel === root.focusedWindow
         bar: interactive ? root.host : null
         onWheelMoved: delta => pages.wheel(delta)
         onPressed: button => {

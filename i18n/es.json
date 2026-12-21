@@ -1,5 +1,6 @@
 {
   "window.untitled": "Ventana",
+  "window.restore": "Restaurar %1",
   "page.number": "%1/%2",
   "page.navigation": "Página %1 de %2. Clic para avanzar y clic derecho para volver."
 }

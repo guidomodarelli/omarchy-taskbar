@@ -49,8 +49,9 @@ ShellRoot {
       toplevel: client
       previewsEnabled: true
       untitled: "Ventana"
+      restoreLabel: "Restaurar %1"
       iconSize: 16
-      highlighted: true
+      highlighted: !minimized
     }
 
     SignalSpy { id: clicks; target: button; signalName: "pressed" }
@@ -80,6 +81,18 @@ ShellRoot {
         const reentered = barApi.shown
         mouseMove(button, 50, 15)
         const afterExit = barApi.shown
+        client.title = "Terminal 2"
+        button.minimized = true
+        mouseMove(button, 10, 10)
+        const minimized = {
+          tooltip: barApi.shown, name: button.Accessible.name, focused: button.Accessible.focused,
+          registered: barApi.registered === button
+        }
+        mouseClick(button, 10, 10, Qt.LeftButton)
+        const afterRestoreClick = barApi.shown
+        button.minimized = false
+        const restoredName = button.Accessible.name
+        mouseMove(button, 50, 15)
         client.title = "Inicio " + "a".repeat(2000) + " Final"
         mouseMove(button, 10, 10)
         const longTitle = barApi.shown
@@ -88,7 +101,7 @@ ShellRoot {
         mouseClick(button, 10, 10, Qt.LeftButton)
         console.log("RESULTADO", JSON.stringify({
           start, updated, afterClick, reentered, afterExit, registered, longTitle,
-          locked, hidden, otherPopup,
+          locked, hidden, otherPopup, minimized, afterRestoreClick, restoredName,
           emptyBar: !taskbar.visible && taskbar.implicitWidth === 0 && taskbar.implicitHeight === 0,
           afterClose: barApi.shown,
           detached: barApi.registered === null, clicks: clicks.count

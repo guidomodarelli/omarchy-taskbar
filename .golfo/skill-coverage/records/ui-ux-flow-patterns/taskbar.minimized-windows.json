@@ -1,0 +1,103 @@
+{
+  "latest": null,
+  "schemaVersion": 1,
+  "skill": "ui-ux-flow-patterns",
+  "unitId": "taskbar.minimized-windows",
+  "verified": {
+    "baseline": {
+      "analyzer": "file-level/1",
+      "branch": "feature/minimized-windows",
+      "commit": "320c04fa77446bf44d656cf8e0f325ed164681fe",
+      "files": {
+        "BarWidget.qml": "0b5358cd2469243b",
+        "WindowData.js": "58294dbcdc1ce10a",
+        "WindowButton.qml": "e6accb6865b27974",
+        "WindowTransition.qml": "3e4454fa8adc575f",
+        "WindowPages.qml": "417b4f4c94595558",
+        "WindowHighlight.qml": "92249f04c35a9775",
+        "i18n/es.json": "46822a92d8817caf",
+        "i18n/en.json": "bd1896f694f355d3"
+      },
+      "fingerprint": "sha256:7baa343ae93330ff8de210f9b5475912650dc7835032e949e69cec6821ae4d7a",
+      "inputs": {
+        "BarWidget.qml#*": "0b5358cd2469243b",
+        "WindowData.js#*": "58294dbcdc1ce10a",
+        "WindowButton.qml#*": "e6accb6865b27974",
+        "WindowTransition.qml#*": "3e4454fa8adc575f",
+        "WindowPages.qml#*": "417b4f4c94595558",
+        "WindowHighlight.qml#*": "92249f04c35a9775",
+        "i18n/es.json#*": "46822a92d8817caf",
+        "i18n/en.json#*": "bd1896f694f355d3"
+      },
+      "uncommittedFiles": [
+        "BarWidget.qml",
+        "WindowButton.qml",
+        "WindowData.js",
+        "WindowTransition.qml",
+        "i18n/en.json",
+        "i18n/es.json"
+      ]
+    },
+    "evidence": [
+      {
+        "command": "QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/lib/qt6/bin/qmltestrunner -input tests && OMARCHY_TASKBAR_TEST_RESTORE=1 python3 -m unittest discover -s tests",
+        "durationMs": 6249,
+        "exitCode": 0,
+        "kind": "test",
+        "outcome": "pass",
+        "outputSha256": "a19f0c204bd5ab8c076fa02d41d87c7954474411d26a1fa4a934949dbf83e99d",
+        "recordedAt": "2026-12-21T12:53:31.025Z",
+        "source": "witnessed",
+        "summary": "exit code 0"
+      },
+      {
+        "kind": "accessibility",
+        "outcome": "pass",
+        "recordedAt": "2026-12-21T12:54:57.136Z",
+        "source": "attested",
+        "summary": "Quickshell comprobó el nombre accesible «Restaurar Terminal 2» y el foco. El signo menos contrasta con el disco amarillo y distingue el estado también por su forma. La barra oculta los títulos al bloquear la sesión.",
+        "tool": "Qt Quick, Quickshell y Hyprland"
+      },
+      {
+        "kind": "review",
+        "outcome": "pass",
+        "recordedAt": "2026-12-21T12:54:57.327Z",
+        "source": "attested",
+        "summary": "Verifiqué el ícono atenuado con un signo menos amarillo, el título al pasar el puntero y el clic para mostrar solo la ventana elegida. Comprobé con dos terminales el orden de los íconos, la separación por escritorio y la carga con una ventana ya minimizada.",
+        "tool": "Revisión y pruebas en Hyprland aislado"
+      }
+    ],
+    "limitations": [],
+    "mode": "full",
+    "pendingChecks": [],
+    "recordedAt": "2026-12-21T12:54:57.559Z",
+    "result": "verified",
+    "runId": "20261221T125324Z-e72228",
+    "scope": {
+      "decision": "full",
+      "reasons": [
+        "full audit requested: previous coverage is not reused"
+      ],
+      "relevantChangesAtBegin": [],
+      "suggestedScope": [
+        "whole unit taskbar.minimized-windows: state matrix of every region (loading, empty, data, error, partial, no permission), feedback channel per event, copy and browser walk-through"
+      ]
+    },
+    "skill": {
+      "definitionFiles": {
+        "SKILL.md": "3293ab8cea9b9bd3",
+        "references/feedback-channels.md": "aa0394882f505308",
+        "references/flow-catalog.md": "404b43c7dafd5dbf",
+        "references/sources.md": "1508d07e1a7625da",
+        "references/state-matrix.md": "6fc7a7e6c359c710",
+        "references/system-status.md": "00e82fb3ffea38c2",
+        "references/validation-feedback.md": "3e4fb5d227cacfbd"
+      },
+      "definitionHash": "sha256:6fe49b85f7111c1a6023a66d306bb94bdbb83b963e87b3f43ae4d53353517443",
+      "name": "ui-ux-flow-patterns",
+      "version": "1.7.0"
+    },
+    "summary": "Verifiqué el ícono atenuado con un signo menos amarillo, el título al pasar el puntero y el clic para mostrar solo la ventana elegida. Comprobé con dos terminales el orden de los íconos, la separación por escritorio y la carga con una ventana ya minimizada.",
+    "report": "runs/20261221T125324Z-e72228.json"
+  }
+}
