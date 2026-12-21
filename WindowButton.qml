@@ -14,11 +14,14 @@ WidgetButton {
   required property int iconSize
   required property bool highlighted
   required property string untitled
+  property bool minimized: false
+  property string restoreLabel: "%1"
   property bool previewsEnabled: false
   property bool dismissed: false
   readonly property bool canShow: tooltipHovered && !!bar && !dismissed
     && !bar.sessionLocked && !bar.barHidden && !bar.activePopout && !bar.traySectionDragActive
-  readonly property string title: WindowData.titleFor(toplevel, untitled)
+  readonly property string windowTitle: WindowData.titleFor(toplevel, untitled)
+  readonly property string title: minimized ? restoreLabel.arg(windowTitle) : windowTitle
 
   hasVisualContent: true
   labelVisible: false
@@ -50,7 +53,7 @@ WidgetButton {
 
   PreviewLoader {
     id: preview
-    handle: button.canShow && button.previewsEnabled ? button.toplevel?.wayland ?? null : null
+    handle: button.canShow && !button.minimized && button.previewsEnabled ? button.toplevel?.wayland ?? null : null
     sourceComponent: WindowPreview {
       target: button
       handle: preview.handle
@@ -88,7 +91,7 @@ WidgetButton {
     source: button.iconFor(button.appId)
     fillMode: Image.PreserveAspectFit
     smooth: true
-    opacity: button.highlighted || button.tooltipHovered ? 1 : 0.6
+    opacity: button.highlighted || button.tooltipHovered ? 1 : (button.minimized ? 0.42 : 0.6)
     scale: button.pressScale
     Behavior on opacity { NumberAnimation { duration: Commons.Style.duration(120); easing.type: Easing.OutCubic } }
   }
@@ -105,5 +108,29 @@ WidgetButton {
     color: button.foreground
     opacity: image.opacity
     scale: image.scale
+  }
+
+  // La misma señal amarilla de la barra de título. El signo menos también
+  // distingue la minimizada cuando no se percibe el cambio de color.
+  Rectangle {
+    id: minimizeMark
+    readonly property int diameter: Math.max(9, Math.round(button.iconSize * 0.54))
+    x: Math.min(button.width - width, image.x + image.width - width * 0.7)
+    y: Math.min(button.height - height, image.y + image.height - height * 0.7)
+    width: diameter
+    height: diameter
+    radius: width / 2
+    color: "#febc2e"
+    border.color: "#80000000"
+    opacity: button.minimized ? 1 : 0
+    scale: button.pressScale
+    Behavior on opacity { NumberAnimation { duration: Commons.Style.duration(120); easing.type: Easing.OutCubic } }
+    Rectangle {
+      anchors.centerIn: parent
+      width: Math.round(parent.width * 0.55)
+      height: 2
+      radius: height / 2
+      color: "#432b00"
+    }
   }
 }

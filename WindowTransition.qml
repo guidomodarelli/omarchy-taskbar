@@ -75,7 +75,7 @@ Item {
       const start = reversing ? 1 - blend : 0
       slide.stop()
       const snapshot = []
-      for (let i = 0; i < live.count; ++i) snapshot.push({icon: live.get(i).icon})
+      for (let i = 0; i < live.count; ++i) snapshot.push({icon: live.get(i).icon, minimized: !!live.get(i).minimized})
       outgoing = snapshot
       previousWorkspace = displayedWorkspace
       direction = nextDirection
@@ -148,7 +148,9 @@ Item {
         delegate: Loader {
           required property var model
           // Qt invalida el modelo antes de destruir el Loader al quitar una fila.
-          readonly property var entry: row.leaving ? model?.modelData : ({icon: model?.icon ?? "", window: model?.window})
+          readonly property var entry: row.leaving ? model?.modelData : ({
+            icon: model?.icon ?? "", window: model?.window, minimized: !!model?.minimized
+          })
           width: strip.vertical ? strip.barSize : strip.slotSize
           height: strip.vertical ? strip.slotSize : strip.barSize
           sourceComponent: strip.windowDelegate

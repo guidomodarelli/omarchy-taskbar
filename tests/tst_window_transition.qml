@@ -24,9 +24,15 @@ TestCase {
     }
   }
 
+  // ListModel fija los roles al crear la fila. La barra siempre incluye
+  // minimized, también en las ventanas que todavía están visibles.
+  function entry(icon, workspaceId, minimized = false) {
+    return {key: icon, icon, window: workspaceId, minimized}
+  }
+
   function changeWorkspace(id, icons) {
     strip.workspaceId = id
-    strip.entries = icons.map(icon => ({ key: icon, icon: icon, window: id }))
+    strip.entries = icons.map(icon => entry(icon, id))
     tryCompare(strip, "displayedWorkspace", id)
     tryCompare(strip, "count", icons.length)
     if (strip.duration > 0) tryVerify(() => strip.progress > 0 && strip.progress < 1)
@@ -35,7 +41,7 @@ TestCase {
   function init() {
     strip.duration = 0
     strip.vertical = false
-    strip.entries = [{key: "red", icon: "red", window: 1}, {key: "blue", icon: "blue", window: 1}]
+    strip.entries = [entry("red", 1), entry("blue", 1)]
     strip.workspaceId = 1
     strip.sync()
     compare(strip.width, 48)
@@ -97,7 +103,7 @@ TestCase {
     changeWorkspace(2, ["green"])
     const intermediate = strip.width
     strip.workspaceId = 1
-    strip.entries = [{key: "red", icon: "red", window: 1}, {key: "blue", icon: "blue", window: 1}]
+    strip.entries = [entry("red", 1), entry("blue", 1)]
     strip.sync()
     compare(strip.width, intermediate)
     tryCompare(strip, "width", 48)
@@ -140,10 +146,10 @@ TestCase {
 
   function test_skipUnpaintedWorkspace() {
     strip.workspaceId = 2
-    strip.entries = [{key: "green", icon: "green", window: 2}]
+    strip.entries = [entry("green", 2)]
     strip.sync()
     strip.workspaceId = 3
-    strip.entries = [{key: "yellow", icon: "yellow", window: 3}]
+    strip.entries = [entry("yellow", 3)]
     strip.sync()
     verify(!!findChild(strip, "red"))
     verify(!findChild(strip, "green"))
@@ -165,9 +171,27 @@ TestCase {
   function test_reuseUnaffectedWindow() {
     const first = findChild(strip, "red")
     const second = findChild(strip, "blue")
-    strip.entries = [strip.entries[1], {key: "green", icon: "green", window: 1}, strip.entries[0]]
+    strip.entries = [strip.entries[1], entry("green", 1), strip.entries[0]]
     strip.sync()
     compare(findChild(strip, "red"), first)
     compare(findChild(strip, "blue"), second)
+  }
+
+  function test_minimizarSinRecrearElBoton() {
+    const original = findChild(strip, "blue")
+    const initialPosition = original.mapToItem(strip, 0, 0)
+    for (const minimized of [true, false, true]) {
+      strip.entries = [strip.entries[0], entry("blue", 1, minimized)]
+      strip.sync()
+      compare(findChild(strip, "blue"), original)
+      compare(original.parent.entry.minimized, minimized)
+      compare(original.mapToItem(strip, 0, 0), initialPosition)
+      compare(strip.width, 48)
+    }
+    changeWorkspace(2, ["green"])
+    const outgoing = findChild(strip, "blue")
+    verify(outgoing.parent.entry.minimized)
+    verify(!outgoing.enabled)
+    verify(!outgoing.parent.entry.window)
   }
 }
