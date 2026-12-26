@@ -54,8 +54,14 @@ ShellRoot {
         tryVerify(() => root.button.parent.opacity === 1 && root.button.mapToItem(panel.contentItem, 0, 0).x >= 0)
         mouseClick(root.button, root.button.width / 2, root.button.height / 2, Qt.RightButton)
         tryVerify(() => taskbar.menuClient === root.client)
-        taskbar.close()
+        tryVerify(() => Qt.application.state === Qt.ApplicationActive)
+        keyClick(Qt.Key_Escape)
+        tryCompare(taskbar, "menuClient", null)
+        mouseClick(root.button, root.button.width / 2, root.button.height / 2, Qt.RightButton)
+        tryVerify(() => taskbar.menuClient === root.client)
+        barApi.sessionLocked = true
         compare(taskbar.menuClient, null)
+        barApi.sessionLocked = false
         tryVerify(() => root.button.parent.opacity === 1 && root.button.mapToItem(panel.contentItem, 0, 0).x >= 0)
         mouseClick(root.button, root.button.width / 2, root.button.height / 2, Qt.LeftButton)
         tryVerify(() => root.client?.workspace?.name === "special:minimized" && root.button?.minimized)

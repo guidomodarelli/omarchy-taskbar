@@ -4,7 +4,7 @@ import Quickshell.Hyprland
 import qs.Commons as Commons
 import qs.Ui
 
-PopupCard {
+KeyboardPanel {
   id: menu
   required property var client
   required property int workspaceId
@@ -16,9 +16,19 @@ PopupCard {
   signal chosen(string action, int destination)
   contentWidth: fittedContentWidth(Commons.Style.space(235))
   contentHeight: fittedContentHeight(rows.implicitHeight)
+  open: !!client && !!owner?.menuButton && owner.visible
   onClientChanged: moving = false
 
+  focusTarget: actions
   Flickable {
+    id: actions
+    Connections {
+      target: actions.Window.window
+      function onActiveChanged() {
+        if (menu.open && !target.active) menu.close()
+      }
+    }
+    Keys.onEscapePressed: menu.close()
     anchors.fill: parent
     clip: true
     contentHeight: rows.implicitHeight

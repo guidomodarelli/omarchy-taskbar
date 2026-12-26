@@ -36,4 +36,4 @@ OMARCHY_TASKBAR_TEST_RESTORE=1 python3 -m unittest discover -s tests
 
 ### Acciones de la barra
 
-El clic izquierdo minimiza la ventana activa, recupera una minimizada o trae otra al frente. El clic derecho sobre una ventana visible permite maximizar, restaurar, minimizar, fijar, mover y cerrar. Para mover o minimizar una ventana fijada, primero elegí **Dejar de fijar**.
+El clic izquierdo minimiza la ventana activa, recupera una minimizada o trae otra al frente. El clic derecho sobre una ventana visible permite maximizar, restaurar, minimizar, fijar, mover y cerrar. Para mover o minimizar una ventana fijada, primero elegí **Dejar de fijar**. Podés salir con **Escape**, con un clic afuera o al cambiar de ventana o escritorio.
