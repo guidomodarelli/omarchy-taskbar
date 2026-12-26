@@ -10,7 +10,7 @@ BarWidget {
   id: root
   moduleName: "gmodarelli.taskbar"
 
-  Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+  Commons.Translations { id: translations; directory: Qt.resolvedUrl("i18n") }
 
   readonly property real iconRatio: 0.62
   readonly property int iconSize: Math.max(12, Math.round(barSize * iconRatio))
@@ -44,6 +44,7 @@ BarWidget {
 
   WindowPages {
     id: pages
+    onVisibleWindowsChanged: if (root.menuClient && !visibleWindows.includes(root.menuClient)) root.close()
     workspaceId: root.workspaceId
     windows: root.windows
     focusedWindow: root.focusedWindow
@@ -75,6 +76,31 @@ BarWidget {
     Hyprland.dispatch('hl.dsp.window.alter_zorder({ mode = "top", ' + target + " })")
   }
 
+  property var menuButton: null
+  property var menuClient: null
+  function close() { menuClient = null; menuButton = null }
+  onWorkspaceIdChanged: close()
+
+  function perform(client, action, destination) {
+    if (!client || !windows.includes(client)) return
+    const command = WindowData.actionCommand(client.address, workspaceId, action, destination)
+    if (command) Hyprland.dispatch(command)
+  }
+
+  WindowMenu {
+    anchorItem: root.menuButton ?? root
+    bar: root.host
+    owner: root
+    strings: translations
+    client: root.menuClient
+    workspaceId: root.workspaceId
+    open: !!client && !!root.menuButton && root.visible
+    onChosen: (action, destination) => {
+      root.perform(client, action, destination)
+      root.close()
+    }
+  }
+
   visible: strip.count > 0 || strip.outgoing.length > 0
   implicitWidth: visible ? windowGrid.implicitWidth : 0
   implicitHeight: visible ? windowGrid.implicitHeight : 0
@@ -101,9 +127,9 @@ BarWidget {
       fixedHeight: root.vertical ? root.slotSize : root.barSize
       readonly property string current: Commons.I18n.formatNumber(pages.page + 1)
       readonly property string total: Commons.I18n.formatNumber(pages.pageCount)
-      text: pages.pageCount < 10 ? strings.t("page.number").arg(current).arg(total) : "…"
+      text: pages.pageCount < 10 ? translations.t("page.number").arg(current).arg(total) : "…"
       fontSize: Math.round(root.iconSize * 0.68)
-      tooltipText: strings.t("page.navigation").arg(current).arg(total)
+      tooltipText: translations.t("page.navigation").arg(current).arg(total)
       onTooltipTextChanged: if (bar && tooltipHovered) bar.showTooltip(pager, tooltipText)
       Accessible.role: Accessible.Button
       Accessible.name: tooltipText
@@ -135,14 +161,25 @@ BarWidget {
         iconSize: root.iconSize
         previewsEnabled: root.previewsEnabled && !root.underFullscreen
           && root.workspaceId === strip.displayedWorkspace && toplevel?.workspace?.id === root.workspaceId
-        untitled: strings.t("window.untitled")
+        untitled: translations.t("window.untitled")
         minimized: holder?.entry?.minimized ?? false
-        restoreLabel: strings.t("window.restore")
+        restoreLabel: translations.t("window.restore")
         highlighted: !minimized && !!toplevel && toplevel === root.focusedWindow
         bar: interactive ? root.host : null
         onWheelMoved: delta => pages.wheel(delta)
         onPressed: button => {
-          if (button === Qt.LeftButton && slot.interactive) root.bringForward(slot.toplevel)
+          if (!slot.interactive || !slot.toplevel) return
+          const client = slot.toplevel
+          const wasOpen = root.menuClient === client
+          root.close()
+          if (button === Qt.RightButton && !wasOpen && !slot.minimized) {
+            root.menuButton = slot
+            root.menuClient = client
+            Hyprland.refreshToplevels()
+          } else if (button === Qt.LeftButton) {
+            if (slot.highlighted && !client.lastIpcObject?.pinned) root.perform(client, "minimize", 0)
+            else root.bringForward(client)
+          }
         }
       }
     }

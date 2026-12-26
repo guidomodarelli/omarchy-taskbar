@@ -4,6 +4,12 @@ import "../WindowData.js" as WindowData
 
 TestCase {
   name: "WindowData"
+  function test_rejectInvalidWindowActions() {
+    compare(WindowData.actionCommand("0xa;evil", 1, "close"), "")
+    compare(WindowData.actionCommand("0xa", 1, "move", 1), "")
+    compare(WindowData.actionCommand("0xa", 1, "move", "2"), "")
+    compare(WindowData.actionCommand("0xa", 1, "unknown"), "")
+  }
 
   function test_perMonitorWorkspace() {
     const regular = {id: 1}

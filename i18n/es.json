@@ -2,5 +2,13 @@
   "window.untitled": "Ventana",
   "window.restore": "Restaurar %1",
   "page.number": "%1/%2",
-  "page.navigation": "Página %1 de %2. Clic para avanzar y clic derecho para volver."
+  "page.navigation": "Página %1 de %2. Clic para avanzar y clic derecho para volver.",
+  "window.pin": "Fijar en todos",
+  "window.unpin": "Dejar de fijar",
+  "window.maximize": "Maximizar / restaurar",
+  "window.minimize": "Minimizar",
+  "window.move": "Mover a otro escritorio",
+  "window.close": "Cerrar",
+  "window.back": "‹ Volver",
+  "window.desktop": "Escritorio %1"
 }
