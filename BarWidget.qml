@@ -80,6 +80,8 @@ BarWidget {
   property var menuClient: null
   function close() { menuClient = null; menuButton = null }
   onWorkspaceIdChanged: close()
+  readonly property bool sessionLocked: !!host?.sessionLocked
+  onSessionLockedChanged: if (sessionLocked) close()
 
   function perform(client, action, destination) {
     if (!client || !windows.includes(client)) return
@@ -87,16 +89,26 @@ BarWidget {
     if (command) Hyprland.dispatch(command)
   }
 
-  WindowMenu {
-    anchorItem: root.menuButton ?? root
-    bar: root.host
-    owner: root
-    strings: translations
-    client: root.menuClient
-    workspaceId: root.workspaceId
-    open: !!client && !!root.menuButton && root.visible
-    onChosen: (action, destination) => {
-      root.perform(client, action, destination)
+  // Crear la superficie de teclado solo al primer clic derecho. Conservarla
+  // permite interrumpir el fundido de salida al abrir otro menú enseguida.
+  Loader { id: menu }
+  onMenuClientChanged: {
+    if (menuClient && !menu.item) {
+      menu.setSource("WindowMenu.qml", {
+        owner: root, strings: translations,
+        bar: Qt.binding(() => root.host),
+        anchorItem: Qt.binding(() => root.menuButton ?? root),
+        client: Qt.binding(() => root.menuClient),
+        workspaceId: Qt.binding(() => root.workspaceId)
+      })
+      // Una segunda carga fallida conserva el mismo estado de error.
+      if (menu.status === Loader.Error) root.close()
+    }
+  }
+  Connections {
+    target: menu.item
+    function onChosen(action, destination) {
+      root.perform(root.menuClient, action, destination)
       root.close()
     }
   }
@@ -168,7 +180,7 @@ BarWidget {
         bar: interactive ? root.host : null
         onWheelMoved: delta => pages.wheel(delta)
         onPressed: button => {
-          if (!slot.interactive || !slot.toplevel) return
+          if (root.sessionLocked || !slot.interactive || !slot.toplevel) return
           const client = slot.toplevel
           const wasOpen = root.menuClient === client
           root.close()
