@@ -121,3 +121,46 @@ function focusAddress(address) {
   const value = String(address || "").trim().replace(/^0x/i, "")
   return /^[a-f\d]+$/i.test(value) && !/^0+$/.test(value) ? "0x" + value : ""
 }
+
+/**
+ * Genera una operación dirigida a la ventana del menú, aunque haya cambiado
+ * el foco. Solo admite direcciones hexadecimales y escritorios existentes.
+ * @param {string} address Dirección de la ventana.
+ * @param {number} workspaceId Escritorio de origen.
+ * @param {string} action Acción elegida en el menú.
+ * @param {number} destination Escritorio de destino si se está moviendo.
+ * @returns {string} Despacho Lua o cadena vacía si los datos no son válidos.
+ */
+function actionCommand(address, workspaceId, action, destination) {
+  const target = focusAddress(address)
+  if (!target || !Number.isSafeInteger(workspaceId) || workspaceId <= 0) return ""
+  let operation
+  switch (action) {
+    case "minimize":
+      operation = `if window.pinned then return end
+        for _, tag in ipairs(window.tags or {}) do
+          if tag:match("^omarchy%-minimized%-from%-%d+$") or tag:match("^spaces%-desktop%-%d+$") then
+            hl.dispatch(hl.dsp.window.tag({window=window, tag="-" .. tag}))
+          end
+        end
+        hl.dispatch(hl.dsp.window.tag({window=window, tag="+${originTag}${workspaceId}"}))
+        hl.dispatch(hl.dsp.window.move({window=window, workspace="${minimizedWorkspace}", follow=false}))`
+      break
+    case "close": operation = "hl.dispatch(hl.dsp.window.close({window=window}))"; break
+    case "pin": operation = "if window.floating then hl.dispatch(hl.dsp.window.pin({window=window})) end"; break
+    case "maximize": operation = 'hl.dispatch(hl.dsp.window.fullscreen({window=window, mode="maximized", action="toggle"}))'; break
+    case "move":
+      if (!Number.isSafeInteger(destination) || destination <= 0 || destination === workspaceId) return ""
+      operation = `if not window.pinned and hl.get_workspace(${destination}) then
+        hl.dispatch(hl.dsp.window.move({window=window, workspace="${destination}", follow=false}))
+      end`
+      break
+    default: return ""
+  }
+  return `function()
+    local window = hl.get_window("address:${target}")
+    if not window or not window.mapped or window.hidden or not window.workspace
+        or window.workspace.id ~= ${workspaceId} then return end
+    ${operation}
+  end`
+}

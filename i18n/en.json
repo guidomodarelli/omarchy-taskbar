@@ -2,5 +2,13 @@
   "window.untitled": "Window",
   "window.restore": "Restore %1",
   "page.number": "%1/%2",
-  "page.navigation": "Page %1 of %2. Click for next, right-click for previous."
+  "page.navigation": "Page %1 of %2. Click for next, right-click for previous.",
+  "window.pin": "Pin to all desktops",
+  "window.unpin": "Unpin",
+  "window.maximize": "Maximize / restore",
+  "window.minimize": "Minimize",
+  "window.move": "Move to desktop",
+  "window.close": "Close",
+  "window.back": "‹ Back",
+  "window.desktop": "Desktop %1"
 }

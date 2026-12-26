@@ -19,7 +19,6 @@ ShellRoot {
     id: terminal
     command: ["foot", "-c", "/dev/null", "-a", root.appId, "-e", "sleep", "30"]
   }
-  Process { id: minimize }
 
   PluginBarApi {
     id: barApi
@@ -50,11 +49,14 @@ ShellRoot {
         const original = root.button
         const origin = root.client.workspace.id
         verify(origin > 0)
-        minimize.command = ["omarchy-hyprland-window-minimize", "0x" + root.client.address.replace(/^0x/, "")]
-        minimize.running = true
+        tryVerify(() => root.button.highlighted)
+        tryVerify(() => root.button.interactive && root.button.width > 0 && root.button.visible)
+        tryVerify(() => root.button.parent.opacity === 1 && root.button.mapToItem(panel.contentItem, 0, 0).x > 0)
+        mouseClick(root.button, root.button.width / 2, root.button.height / 2, Qt.LeftButton)
         tryVerify(() => root.client?.workspace?.name === "special:minimized" && root.button?.minimized)
         compare(root.button, original)
         verify(!root.button.highlighted)
+        tryVerify(() => root.button.parent.opacity === 1 && root.button.mapToItem(panel.contentItem, 0, 0).x > 0)
         mouseClick(root.button, root.button.width / 2, root.button.height / 2, Qt.LeftButton)
         tryVerify(() => root.button?.highlighted && !root.button.minimized && root.client === Hyprland.activeToplevel)
         console.log("RESULTADO", JSON.stringify({
